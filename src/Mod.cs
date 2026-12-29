@@ -32,16 +32,16 @@ namespace ChooseDealLocationsContinued
             HideLockedRegions = category.CreateEntry("HideLockedRegions", false, text.HideLocked, text.HideLockedHint);
         }
 
-        /// <summary>The mod's text in the language the game is set to.</summary>
-        internal static Strings Text
+        /// <summary>Code of the language the game is set to, such as "de". Null if it can't be read.</summary>
+        internal static string? Language
         {
             get
             {
-                try { return Strings.For(LocalizationSettings.SelectedLocale?.Identifier.Code); }
+                try { return LocalizationSettings.SelectedLocale?.Identifier.Code; }
                 catch (Exception ex)
                 {
                     Log.Warning($"Couldn't read the game's language, using English: {ex.Message}");
-                    return Strings.For(null);
+                    return null;
                 }
             }
         }
@@ -51,7 +51,7 @@ namespace ChooseDealLocationsContinued
             Coop.Announce();
 
             // Mod managers show these names; the game's language isn't known yet when the mod starts.
-            var text = Text;
+            var text = Strings.For(Language);
             Enabled.DisplayName = text.Enabled;
             Enabled.Description = text.EnabledHint;
             HideLockedRegions.DisplayName = text.HideLocked;

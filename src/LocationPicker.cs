@@ -21,7 +21,7 @@ namespace ChooseDealLocationsContinued
         private static readonly Color Accent = new(0.27f, 0.5f, 0.69f); // the blue of the game's time selector
         private static readonly Color Ink = new(0.2f, 0.22f, 0.25f);
         private static readonly Color Muted = new(0.5f, 0.53f, 0.57f);
-        private static readonly Color Row = new(0.92f, 0.94f, 0.96f);
+        private static readonly Color RowColor = new(0.92f, 0.94f, 0.96f);
         private static readonly Color RowHover = new(0.76f, 0.87f, 0.95f);
         private static readonly Color Amber = new(0.89f, 0.6f, 0.2f);
 
@@ -34,6 +34,19 @@ namespace ChooseDealLocationsContinued
         private static TextMeshProUGUI? _customersPick;
         private static Sprite? _rounded;
         private static Customer? _customer;
+
+        // The rows are kept between openings, because building them all takes a few frames.
+        private static readonly List<Row> _rows = new();
+        private static string? _rowsBuiltFor;
+
+        private sealed class Row
+        {
+            internal DeliveryLocation Location = null!;
+            internal TextMeshProUGUI Name = null!;
+            internal GameObject? Tag;
+            internal TextMeshProUGUI? TagText;
+            internal int Deals;
+        }
 
         // Unity's null check also covers a phone destroyed by a scene change.
         private static bool IsOpen => _root != null && _root.activeSelf;
@@ -50,13 +63,21 @@ namespace ChooseDealLocationsContinued
                 _root.SetActive(true);
 
                 _customer = customer;
-                var text = Mod.Text; // read each time: the language can change while playing
+                string? language = Mod.Language; // read each time: it can change while playing
+                var text = Strings.For(language);
                 _title!.text = text.Title;
                 _subtitle!.text = string.Format(text.ChooseFor, customer.NPC.FirstName);
                 _customersPickLabel!.text = text.CustomersPick;
                 _customersPick!.text = DeliveryLocation.GetByGuid(customer.OfferedContractInfo.DeliveryLocationGUID)?.Name
                     ?? text.LetCustomerChoose;
-                Fill(text);
+                string wanted = Layout(language);
+                if (_rowsBuiltFor != wanted)
+                {
+                    BuildRows(text);
+                    _rowsBuiltFor = wanted;
+                }
+                foreach (var row in _rows)
+                    ShowDeals(row, text);
                 _scroll!.verticalNormalizedPosition = 1f;
             }
             catch
@@ -102,6 +123,7 @@ namespace ChooseDealLocationsContinued
             _root = root;
 
             _rounded = CreateRoundedSprite();
+            _rowsBuiltFor = null;
 
             var card = AddBox("Card", root.transform, Color.white);
             Place(card, 0.05f, 0.95f, 0.06f, 0.94f);
@@ -111,7 +133,7 @@ namespace ChooseDealLocationsContinued
             _subtitle = AddText(card.transform, "", 23f, Muted, TextAlignmentOptions.Center);
             Place(_subtitle, 0.05f, 0.95f, 0.89f, 0.93f);
 
-            var cancel = AddButton("Cancel", card.transform, Color.white, Row, Close);
+            var cancel = AddButton("Cancel", card.transform, Color.white, RowColor, Close);
             Place(cancel, 0.88f, 0.98f, 0.93f, 0.985f);
             Place(AddText(cancel.transform, "X", 30f, Muted, TextAlignmentOptions.Center), 0f, 1f, 0f, 1f);
 
@@ -143,9 +165,19 @@ namespace ChooseDealLocationsContinued
             Close();
         }
 
-        private static void Fill(Strings text)
+        /// <summary>Everything that decides which rows there are, and their order and names.</summary>
+        private static string Layout(string? language)
+        {
+            string layout = $"{language} {Mod.HideLockedRegions.Value} {DeliveryLocation.GetAll().Length}";
+            foreach (var region in Singleton<Map>.Instance.Regions)
+                layout += region.IsUnlocked ? " 1" : " 0";
+            return layout;
+        }
+
+        private static void BuildRows(Strings text)
         {
             UIFactory.ClearChildren(_list!);
+            _rows.Clear();
 
             // Some locations belong to two regions: list them once, under an unlocked region if there is one.
             var regionOf = new Dictionary<string, MapRegionData>();
@@ -171,21 +203,33 @@ namespace ChooseDealLocationsContinued
 
                 foreach (var location in group)
                 {
-                    int deals = CountDeals(location.ToS1()!);
-                    var row = AddButton(location.Name, _list!, Row, RowHover, () => Pick(location));
-                    SetHeight(row, 66f);
-                    var name = AddText(row.transform, location.Name, 26f, Ink, TextAlignmentOptions.Left);
+                    var button = AddButton(location.Name, _list!, RowColor, RowHover, () => Pick(location));
+                    SetHeight(button, 66f);
+                    var name = AddText(button.transform, location.Name, 26f, Ink, TextAlignmentOptions.Left);
                     name.enableWordWrapping = true; // some translated names need two lines
-                    Place(name, 0.04f, deals == 0 ? 0.96f : 0.75f, 0.06f, 0.94f);
-
-                    if (deals > 0)
-                    {
-                        var tag = AddBox("Deals", row.transform, Amber);
-                        Place(tag, 0.77f, 0.97f, 0.2f, 0.8f);
-                        Place(AddText(tag.transform, deals == 1 ? text.OneDeal : string.Format(text.Deals, deals), 21f, Color.white, TextAlignmentOptions.Center), 0.05f, 0.95f, 0f, 1f);
-                    }
+                    Place(name, 0.04f, 0.96f, 0.06f, 0.94f);
+                    _rows.Add(new Row { Location = location, Name = name });
                 }
             }
+        }
+
+        private static void ShowDeals(Row row, Strings text)
+        {
+            int deals = CountDeals(row.Location.ToS1()!);
+            if (deals == row.Deals)
+                return;
+            row.Deals = deals;
+
+            if (row.Tag == null)
+            {
+                row.Tag = AddBox("Deals", row.Name.transform.parent, Amber);
+                Place(row.Tag, 0.77f, 0.97f, 0.2f, 0.8f);
+                row.TagText = AddText(row.Tag.transform, "", 21f, Color.white, TextAlignmentOptions.Center);
+                Place(row.TagText, 0.05f, 0.95f, 0f, 1f);
+            }
+            row.Tag.SetActive(deals > 0);
+            row.TagText!.text = deals == 1 ? text.OneDeal : string.Format(text.Deals, deals);
+            Place(row.Name, 0.04f, deals == 0 ? 0.96f : 0.75f, 0.06f, 0.94f);
         }
 
         /// <summary>The player's own deals at a spot. The game's list also holds the ones hired dealers handle.</summary>
@@ -243,7 +287,7 @@ namespace ChooseDealLocationsContinued
 
         private static void AddScrollbar(Transform parent)
         {
-            var track = AddBox("Scrollbar", parent, Row);
+            var track = AddBox("Scrollbar", parent, RowColor);
             Place(track, 0.96f, 0.975f, 0.03f, 0.765f);
             var handle = AddBox("Handle", track.transform, Muted);
             Place(handle, 0f, 1f, 0f, 1f);
