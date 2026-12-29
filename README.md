@@ -1,3 +1,5 @@
+![Choose Deal Locations - Continued: a rewritten mod for Schedule I](assets/header.jpg)
+
 # Choose Deal Locations - Continued
 
 Pick where to meet your customers. When you accept a deal in the phone's Messages app, a list of meeting spots opens. Choose one, then choose the time as usual.
