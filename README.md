@@ -13,7 +13,8 @@ This is a rewrite of **[Choose Deal Location On Accept](https://github.com/Meisc
 - Works with Schedule I 0.4.9 (Il2Cpp) and MelonLoader 0.7.5.
 - The list is part of the phone, not a window drawn over the game.
 - Spots are grouped by region, use the game's own translated names, and show when a deal is already planned there.
-- Escape, right-click or Cancel takes you back to the conversation.
+- The customer's own spot is shown at the top, so you can see it before you agree or choose another.
+- X, Escape or right-click takes you back to the conversation.
 - Co-op: joining players can choose too, if the host also has this mod. Without it on the host, they get the normal game.
 
 ## Requirements

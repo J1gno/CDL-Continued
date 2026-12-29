@@ -7,6 +7,7 @@ using Il2CppScheduleOne.Economy;
 using Il2CppScheduleOne.Map;
 using Il2CppScheduleOne.UI.Phone;
 using Il2CppScheduleOne.UI.Phone.Messages;
+using Il2CppTMPro;
 using S1API.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,14 +18,19 @@ namespace ChooseDealLocationsContinued
     /// <summary>The location list shown over the conversation in the phone's Messages app.</summary>
     internal static class LocationPicker
     {
-        // The original mod's button colour.
-        private static readonly Color Blue = new(74 / 255f, 175 / 255f, 224 / 255f);
-        private static readonly Color Grey = new(0.55f, 0.55f, 0.55f);
-        private static readonly Color Dark = new(0.15f, 0.15f, 0.15f);
+        private static readonly Color Accent = new(0.27f, 0.5f, 0.69f); // the blue of the game's time selector
+        private static readonly Color Ink = new(0.2f, 0.22f, 0.25f);
+        private static readonly Color Muted = new(0.5f, 0.53f, 0.57f);
+        private static readonly Color Row = new(0.92f, 0.94f, 0.96f);
+        private static readonly Color RowHover = new(0.76f, 0.87f, 0.95f);
+        private static readonly Color Amber = new(0.89f, 0.6f, 0.2f);
 
         private static GameObject? _root;
         private static RectTransform? _list;
         private static ScrollRect? _scroll;
+        private static TextMeshProUGUI? _subtitle;
+        private static TextMeshProUGUI? _customersPick;
+        private static Sprite? _rounded;
         private static Customer? _customer;
 
         // Unity's null check also covers a phone destroyed by a scene change.
@@ -32,14 +38,30 @@ namespace ChooseDealLocationsContinued
 
         internal static void Open(Customer customer)
         {
-            if (_root == null)
-                Build();
+            try
+            {
+                if (_root == null)
+                    Build();
 
-            _customer = customer;
-            Fill();
-            _root!.transform.SetAsLastSibling();
-            _root.SetActive(true);
-            _scroll!.verticalNormalizedPosition = 1f;
+                // Shown before it is filled: text created while hidden loses its size settings once it appears.
+                _root!.transform.SetAsLastSibling();
+                _root.SetActive(true);
+
+                _customer = customer;
+                _subtitle!.text = $"Choose a spot for {customer.NPC.FirstName}";
+                _customersPick!.text = DeliveryLocation.GetByGuid(customer.OfferedContractInfo.DeliveryLocationGUID)?.Name
+                    ?? "Let the customer choose";
+                Fill();
+                _scroll!.verticalNormalizedPosition = 1f;
+            }
+            catch
+            {
+                // Never leave a half-built list on the phone.
+                if (_root != null)
+                    UnityEngine.Object.Destroy(_root);
+                _root = null;
+                throw;
+            }
         }
 
         internal static void Close()
@@ -72,27 +94,36 @@ namespace ChooseDealLocationsContinued
         {
             var parent = PlayerSingleton<MessagesApp>.Instance.DealWindowSelector.transform.parent;
             var root = UIFactory.Panel("ChooseDealLocations", parent, new Color(0f, 0f, 0f, 0.6f), fullAnchor: true);
-            root.SetActive(false);
+            _root = root;
 
-            var card = UIFactory.Panel("Card", root.transform, Color.white);
-            Place(card, 0.06f, 0.94f, 0.08f, 0.92f);
+            _rounded = CreateRoundedSprite();
 
-            var title = UIFactory.Text("Title", "Where do you want to meet?", card.transform, 32, TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.color = Dark;
-            Place(title.gameObject, 0.04f, 0.96f, 0.91f, 0.99f);
+            var card = AddBox("Card", root.transform, Color.white);
+            Place(card, 0.05f, 0.95f, 0.06f, 0.94f);
 
-            Place(AddButton(card.transform, "Let the customer choose", Dark, () => Pick(null)), 0.04f, 0.96f, 0.84f, 0.905f);
-            Place(AddButton(card.transform, "Cancel", Grey, Close), 0.04f, 0.96f, 0.02f, 0.08f);
+            Place(AddText(card.transform, "Where to meet?", 36f, Ink, TextAlignmentOptions.Center), 0.14f, 0.86f, 0.93f, 0.985f);
+            _subtitle = AddText(card.transform, "", 23f, Muted, TextAlignmentOptions.Center);
+            Place(_subtitle, 0.05f, 0.95f, 0.89f, 0.93f);
+
+            var cancel = AddButton("Cancel", card.transform, Color.white, Row, Close);
+            Place(cancel, 0.88f, 0.98f, 0.93f, 0.985f);
+            Place(AddText(cancel.transform, "X", 30f, Muted, TextAlignmentOptions.Center), 0f, 1f, 0f, 1f);
+
+            var pick = AddButton("CustomersPick", card.transform, Accent, new Color(0.35f, 0.6f, 0.79f), () => Pick(null));
+            Place(pick, 0.04f, 0.96f, 0.785f, 0.88f);
+            Place(AddText(pick.transform, "Customer's pick", 21f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center), 0.04f, 0.96f, 0.56f, 0.92f);
+            _customersPick = AddText(pick.transform, "", 29f, Color.white, TextAlignmentOptions.Center);
+            Place(_customersPick, 0.04f, 0.96f, 0.1f, 0.58f);
 
             _list = UIFactory.ScrollableVerticalList("Locations", card.transform, out _scroll);
             _list.sizeDelta = Vector2.zero; // Unity's default leaves the list 100 units wider than the card
             _scroll.scrollSensitivity = 40f;
             _scroll.movementType = ScrollRect.MovementType.Clamped;
-            Place(_scroll.gameObject, 0.02f, 0.98f, 0.09f, 0.83f);
+            Place(_scroll, 0.023f, 0.95f, 0.02f, 0.775f);
+            AddScrollbar(card.transform);
 
             // One above the time selector's priority, so right-click/Escape closes this list first.
             GameInput.RegisterExitListener((Action<ExitAction>)OnExit, 5);
-            _root = root;
         }
 
         private static void OnExit(ExitAction action)
@@ -125,26 +156,99 @@ namespace ChooseDealLocationsContinued
 
             foreach (var group in groups)
             {
-                var header = UIFactory.Text("Region", group.Key?.Name ?? "Other", _list!, 26, TextAnchor.LowerLeft, FontStyle.Bold);
-                header.color = Dark;
-                SetHeight(header.gameObject, 44f);
+                var header = AddText(_list!, group.Key?.Name ?? "Other", 24f, Accent, TextAlignmentOptions.BottomLeft);
+                header.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+                SetHeight(header.gameObject, 46f);
 
                 foreach (var location in group)
                 {
                     int deals = location.ToS1()!.ScheduledContracts.Count;
-                    string label = deals == 0 ? location.Name : $"{location.Name}  ({deals} deal{(deals == 1 ? "" : "s")})";
-                    SetHeight(AddButton(_list!, label, deals == 0 ? Blue : Grey, () => Pick(location)), 64f);
+                    var row = AddButton(location.Name, _list!, Row, RowHover, () => Pick(location));
+                    SetHeight(row, 66f);
+                    Place(AddText(row.transform, location.Name, 26f, Ink, TextAlignmentOptions.Left), 0.04f, deals == 0 ? 0.96f : 0.75f, 0f, 1f);
+
+                    if (deals > 0)
+                    {
+                        var tag = AddBox("Deals", row.transform, Amber);
+                        Place(tag, 0.77f, 0.97f, 0.2f, 0.8f);
+                        Place(AddText(tag.transform, deals == 1 ? "1 deal" : $"{deals} deals", 21f, Color.white, TextAlignmentOptions.Center), 0.05f, 0.95f, 0f, 1f);
+                    }
                 }
             }
         }
 
-        private static GameObject AddButton(Transform parent, string label, Color color, Action onClick)
+        private static GameObject AddBox(string name, Transform parent, Color color)
         {
-            var (go, button, text) = UIFactory.ButtonWithLabel("Button", label, parent, color, 0f, 0f);
-            text.fontSize = 24;
-            text.color = Color.white;
+            var box = UIFactory.Panel(name, parent, color);
+            var image = box.GetComponent<Image>();
+            image.sprite = _rounded;
+            image.type = Image.Type.Sliced;
+            return box;
+        }
+
+        private static GameObject AddButton(string name, Transform parent, Color color, Color hover, Action onClick)
+        {
+            // The button tints a white box, so hovering can lighten as well as darken.
+            var box = AddBox(name, parent, Color.white);
+            var button = box.AddComponent<Button>();
+            button.targetGraphic = box.GetComponent<Image>();
+            var colors = button.colors;
+            colors.normalColor = color;
+            colors.selectedColor = color;
+            colors.highlightedColor = hover;
+            colors.pressedColor = hover * 0.9f;
+            button.colors = colors;
             button.onClick.AddListener((UnityEngine.Events.UnityAction)onClick);
-            return go;
+            return box;
+        }
+
+        private static TextMeshProUGUI AddText(Transform parent, string content, float size, Color color, TextAlignmentOptions alignment)
+        {
+            var go = new GameObject("Text");
+            go.transform.SetParent(parent, false);
+            var text = go.AddComponent<TextMeshProUGUI>();
+            text.font = PlayerSingleton<MessagesApp>.Instance.DealWindowSelector.CurrentTimeLabel.font;
+            text.text = content;
+            text.color = color;
+            text.alignment = alignment;
+            text.raycastTarget = false;
+            text.enableWordWrapping = false;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.enableAutoSizing = true; // long or translated names shrink a little before they are cut off
+            text.fontSizeMax = size;
+            text.fontSizeMin = size * 0.65f;
+            return text;
+        }
+
+        private static void AddScrollbar(Transform parent)
+        {
+            var track = AddBox("Scrollbar", parent, Row);
+            Place(track, 0.96f, 0.975f, 0.03f, 0.765f);
+            var handle = AddBox("Handle", track.transform, Muted);
+            Place(handle, 0f, 1f, 0f, 1f);
+
+            var bar = track.AddComponent<Scrollbar>();
+            bar.handleRect = handle.GetComponent<RectTransform>();
+            bar.targetGraphic = handle.GetComponent<Image>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            _scroll!.verticalScrollbar = bar;
+        }
+
+        private static Sprite CreateRoundedSprite()
+        {
+            const int size = 32;
+            const float radius = 12f;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int x = 0; x < size; x++)
+                for (int y = 0; y < size; y++)
+                {
+                    float dx = Mathf.Max(radius - x - 0.5f, x + 0.5f - (size - radius), 0f);
+                    float dy = Mathf.Max(radius - y - 0.5f, y + 0.5f - (size - radius), 0f);
+                    float alpha = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, Vector4.one * radius);
         }
 
         private static void SetHeight(GameObject go, float height)
@@ -153,6 +257,9 @@ namespace ChooseDealLocationsContinued
             layout.minHeight = height;
             layout.preferredHeight = height;
         }
+
+        private static void Place(Component component, float left, float right, float bottom, float top) =>
+            Place(component.gameObject, left, right, bottom, top);
 
         private static void Place(GameObject go, float left, float right, float bottom, float top)
         {

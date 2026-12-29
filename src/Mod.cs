@@ -5,7 +5,7 @@
 using ChooseDealLocationsContinued;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(Mod), Mod.Name, "3.0.0", "J1gno (original by meiscool125 & JumbleBumble)")]
+[assembly: MelonInfo(typeof(Mod), Mod.Name, "3.1.0", "J1gno (original by meiscool125 & JumbleBumble)")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 [assembly: MelonAdditionalDependencies("S1API")]
 
