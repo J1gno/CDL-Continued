@@ -2,7 +2,6 @@ using System;
 using Il2CppFishNet;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Networking;
-using Il2CppSteamworks;
 
 namespace ChooseDealLocationsContinued
 {
@@ -13,6 +12,9 @@ namespace ChooseDealLocationsContinued
         private const string Protocol = "1";
 
         private static bool _listening;
+
+        // Lobby.LobbyID is always 0 in 0.4.9, so ask the Steam service behind it. Null when Steam isn't running.
+        private static SteamLobbyService? Steam => PersistentSingleton<Lobby>.Instance._lobbyService?.TryCast<SteamLobbyService>();
 
         internal static void Announce()
         {
@@ -29,7 +31,7 @@ namespace ChooseDealLocationsContinued
                 }
 
                 if (lobby.IsInLobby && lobby.IsHost)
-                    SteamMatchmaking.SetLobbyData(new CSteamID(lobby.LobbyID), Key, Protocol);
+                    Steam?.SetLobbyData(Key, Protocol);
             }
             catch (Exception ex)
             {
@@ -45,8 +47,7 @@ namespace ChooseDealLocationsContinued
 
             try
             {
-                var lobby = PersistentSingleton<Lobby>.Instance;
-                if (SteamMatchmaking.GetLobbyData(new CSteamID(lobby.LobbyID), Key) == Protocol)
+                if (Steam?.GetLobbyData(Key) == Protocol)
                     return true;
                 Mod.Log.Msg("The host doesn't have this mod, so the customer chooses the location.");
             }
