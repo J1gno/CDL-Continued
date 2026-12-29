@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>CDL-Continued</AssemblyName>
+    <RootNamespace>ChooseDealLocationsContinued</RootNamespace>
+    <Version>3.0.0</Version>
+    <Authors>J1gno</Authors>
+    <Description>Pick where to meet your customers in Schedule I. Based on Choose Deal Location On Accept by meiscool125 and JumbleBumble.</Description>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/J1gno/CDL-Continued</RepositoryUrl>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <DebugType>embedded</DebugType>
+    <!-- Keep the build machine's folders out of the DLL and out of players' error logs. -->
+    <PathMap>$(MSBuildProjectDirectory)=ChooseDealLocationsContinued</PathMap>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Override with -p:ScheduleIPath="..." if the game is installed elsewhere. -->
+    <ScheduleIPath Condition="'$(ScheduleIPath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Schedule I</ScheduleIPath>
+    <CopyToMods Condition="'$(CopyToMods)' == ''">true</CopyToMods>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\*.cs" />
+    <Reference Include="$(ScheduleIPath)\MelonLoader\net6\MelonLoader.dll" Private="false" />
+    <Reference Include="$(ScheduleIPath)\MelonLoader\net6\0Harmony.dll" Private="false" />
+    <Reference Include="$(ScheduleIPath)\MelonLoader\net6\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(ScheduleIPath)\MelonLoader\net6\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(ScheduleIPath)\Mods\S1API.Il2Cpp.MelonLoader.dll" Private="false" />
+    <Reference Include="$(ScheduleIPath)\MelonLoader\Il2CppAssemblies\*.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(CopyToMods)' == 'true' And Exists('$(ScheduleIPath)\Mods')">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ScheduleIPath)\Mods" />
+  </Target>
+</Project>
