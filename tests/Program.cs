@@ -19,4 +19,13 @@ for (int window = 0; window < 4; window++)
     }
 }
 Check(DealCode.Hash("a") == 0x0C29C8, "the hash is the same on every PC"); // FNV-1a("a") = 0xE40C292C, folded
+
+var english = Strings.For("en");
+Check(Strings.For(null) == english && Strings.For("xx") == english, "unknown languages get English");
+foreach (var code in new[] { "en", "de", "es", "fr", "it", "pt-BR", "ja", "zh-Hans" })
+{
+    var text = Strings.For(code);
+    Check(code == "en" || text != english, code + " is translated");
+    Check(string.Format(text.ChooseFor, "Jessi").Contains("Jessi") && string.Format(text.Deals, 7).Contains('7'), code + " keeps the name and number");
+}
 Console.WriteLine("All checks passed.");

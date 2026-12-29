@@ -2,10 +2,12 @@
 // A rewrite of "Choose Deal Location On Accept" by meiscool125 and JumbleBumble:
 // https://github.com/Meiscool125/ScheduleOneChooseDealLocationOnAccept
 
+using System;
 using ChooseDealLocationsContinued;
 using MelonLoader;
+using UnityEngine.Localization.Settings;
 
-[assembly: MelonInfo(typeof(Mod), Mod.Name, "3.1.0", "J1gno (original by meiscool125 & JumbleBumble)")]
+[assembly: MelonInfo(typeof(Mod), Mod.Name, "3.0.0", "J1gno (original by meiscool125 & JumbleBumble)")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 [assembly: MelonAdditionalDependencies("S1API")]
 
@@ -25,13 +27,36 @@ namespace ChooseDealLocationsContinued
 
             // Mod Manager & Phone App only lists categories whose id starts with the mod name, spaces removed.
             var category = MelonPreferences.CreateCategory("ChooseDealLocations-Continued", Name);
-            Enabled = category.CreateEntry("Enabled", true, "Choose deal locations",
-                "Ask where to meet when you accept a deal. Off: the customer decides, as in the normal game.");
-            HideLockedRegions = category.CreateEntry("HideLockedRegions", false, "Hide locked regions",
-                "Only list locations in regions you have unlocked.");
+            var text = Strings.For(null);
+            Enabled = category.CreateEntry("Enabled", true, text.Enabled, text.EnabledHint);
+            HideLockedRegions = category.CreateEntry("HideLockedRegions", false, text.HideLocked, text.HideLockedHint);
         }
 
-        public override void OnSceneWasInitialized(int buildIndex, string sceneName) => Coop.Announce();
+        /// <summary>The mod's text in the language the game is set to.</summary>
+        internal static Strings Text
+        {
+            get
+            {
+                try { return Strings.For(LocalizationSettings.SelectedLocale?.Identifier.Code); }
+                catch (Exception ex)
+                {
+                    Log.Warning($"Couldn't read the game's language, using English: {ex.Message}");
+                    return Strings.For(null);
+                }
+            }
+        }
+
+        public override void OnSceneWasInitialized(int buildIndex, string sceneName)
+        {
+            Coop.Announce();
+
+            // Mod managers show these names; the game's language isn't known yet when the mod starts.
+            var text = Text;
+            Enabled.DisplayName = text.Enabled;
+            Enabled.Description = text.EnabledHint;
+            HideLockedRegions.DisplayName = text.HideLocked;
+            HideLockedRegions.Description = text.HideLockedHint;
+        }
 
         public override void OnUpdate() => LocationPicker.CloseIfStale();
     }

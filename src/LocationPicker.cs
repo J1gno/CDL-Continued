@@ -28,7 +28,9 @@ namespace ChooseDealLocationsContinued
         private static GameObject? _root;
         private static RectTransform? _list;
         private static ScrollRect? _scroll;
+        private static TextMeshProUGUI? _title;
         private static TextMeshProUGUI? _subtitle;
+        private static TextMeshProUGUI? _customersPickLabel;
         private static TextMeshProUGUI? _customersPick;
         private static Sprite? _rounded;
         private static Customer? _customer;
@@ -48,10 +50,13 @@ namespace ChooseDealLocationsContinued
                 _root.SetActive(true);
 
                 _customer = customer;
-                _subtitle!.text = $"Choose a spot for {customer.NPC.FirstName}";
+                var text = Mod.Text; // read each time: the language can change while playing
+                _title!.text = text.Title;
+                _subtitle!.text = string.Format(text.ChooseFor, customer.NPC.FirstName);
+                _customersPickLabel!.text = text.CustomersPick;
                 _customersPick!.text = DeliveryLocation.GetByGuid(customer.OfferedContractInfo.DeliveryLocationGUID)?.Name
-                    ?? "Let the customer choose";
-                Fill();
+                    ?? text.LetCustomerChoose;
+                Fill(text);
                 _scroll!.verticalNormalizedPosition = 1f;
             }
             catch
@@ -101,7 +106,8 @@ namespace ChooseDealLocationsContinued
             var card = AddBox("Card", root.transform, Color.white);
             Place(card, 0.05f, 0.95f, 0.06f, 0.94f);
 
-            Place(AddText(card.transform, "Where to meet?", 36f, Ink, TextAlignmentOptions.Center), 0.14f, 0.86f, 0.93f, 0.985f);
+            _title = AddText(card.transform, "", 36f, Ink, TextAlignmentOptions.Center);
+            Place(_title, 0.14f, 0.86f, 0.93f, 0.985f);
             _subtitle = AddText(card.transform, "", 23f, Muted, TextAlignmentOptions.Center);
             Place(_subtitle, 0.05f, 0.95f, 0.89f, 0.93f);
 
@@ -111,8 +117,11 @@ namespace ChooseDealLocationsContinued
 
             var pick = AddButton("CustomersPick", card.transform, Accent, new Color(0.35f, 0.6f, 0.79f), () => Pick(null));
             Place(pick, 0.04f, 0.96f, 0.785f, 0.88f);
-            Place(AddText(pick.transform, "Customer's pick", 21f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center), 0.04f, 0.96f, 0.56f, 0.92f);
+            _customersPickLabel = AddText(pick.transform, "", 21f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center);
+            Place(_customersPickLabel, 0.04f, 0.96f, 0.56f, 0.92f);
             _customersPick = AddText(pick.transform, "", 29f, Color.white, TextAlignmentOptions.Center);
+            _customersPick.enableWordWrapping = true;
+            _customersPick.fontSizeMin = 13f; // the longest translated names still fit, on two lines
             Place(_customersPick, 0.04f, 0.96f, 0.1f, 0.58f);
 
             _list = UIFactory.ScrollableVerticalList("Locations", card.transform, out _scroll);
@@ -134,7 +143,7 @@ namespace ChooseDealLocationsContinued
             Close();
         }
 
-        private static void Fill()
+        private static void Fill(Strings text)
         {
             UIFactory.ClearChildren(_list!);
 
@@ -156,25 +165,37 @@ namespace ChooseDealLocationsContinued
 
             foreach (var group in groups)
             {
-                var header = AddText(_list!, group.Key?.Name ?? "Other", 24f, Accent, TextAlignmentOptions.BottomLeft);
+                var header = AddText(_list!, group.Key?.Name ?? text.OtherRegion, 24f, Accent, TextAlignmentOptions.BottomLeft);
                 header.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
                 SetHeight(header.gameObject, 46f);
 
                 foreach (var location in group)
                 {
-                    int deals = location.ToS1()!.ScheduledContracts.Count;
+                    int deals = CountDeals(location.ToS1()!);
                     var row = AddButton(location.Name, _list!, Row, RowHover, () => Pick(location));
                     SetHeight(row, 66f);
-                    Place(AddText(row.transform, location.Name, 26f, Ink, TextAlignmentOptions.Left), 0.04f, deals == 0 ? 0.96f : 0.75f, 0f, 1f);
+                    var name = AddText(row.transform, location.Name, 26f, Ink, TextAlignmentOptions.Left);
+                    name.enableWordWrapping = true; // some translated names need two lines
+                    Place(name, 0.04f, deals == 0 ? 0.96f : 0.75f, 0.06f, 0.94f);
 
                     if (deals > 0)
                     {
                         var tag = AddBox("Deals", row.transform, Amber);
                         Place(tag, 0.77f, 0.97f, 0.2f, 0.8f);
-                        Place(AddText(tag.transform, deals == 1 ? "1 deal" : $"{deals} deals", 21f, Color.white, TextAlignmentOptions.Center), 0.05f, 0.95f, 0f, 1f);
+                        Place(AddText(tag.transform, deals == 1 ? text.OneDeal : string.Format(text.Deals, deals), 21f, Color.white, TextAlignmentOptions.Center), 0.05f, 0.95f, 0f, 1f);
                     }
                 }
             }
+        }
+
+        /// <summary>The player's own deals at a spot. The game's list also holds the ones hired dealers handle.</summary>
+        private static int CountDeals(Il2CppScheduleOne.Economy.DeliveryLocation location)
+        {
+            int count = 0;
+            foreach (var contract in location.ScheduledContracts)
+                if (contract != null && contract.Dealer == null)
+                    count++;
+            return count;
         }
 
         private static GameObject AddBox(string name, Transform parent, Color color)

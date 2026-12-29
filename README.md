@@ -12,7 +12,8 @@ This is a rewrite of **[Choose Deal Location On Accept](https://github.com/Meisc
 
 - Works with Schedule I 0.4.9 (Il2Cpp) and MelonLoader 0.7.5.
 - The list is part of the phone, not a window drawn over the game.
-- Spots are grouped by region, use the game's own translated names, and show when a deal is already planned there.
+- Spots are grouped by region, and a tag shows how many of your own deals are planned there. Deals your hired dealers handle are not counted.
+- Follows the game's language: English, German, Spanish, French, Italian, Portuguese (Brazil), Japanese and Chinese (Simplified).
 - The customer's own spot is shown at the top, so you can see it before you agree or choose another.
 - X, Escape or right-click takes you back to the conversation.
 - Co-op: joining players can choose too, if the host also has this mod. Without it on the host, they get the normal game.
@@ -48,7 +49,7 @@ Change them in [Mod Manager & Phone App](https://www.nexusmods.com/schedule1/mod
 dotnet build -c Release CDL-Continued.csproj
 ```
 
-This also copies the DLL into the game's `Mods` folder. Add `-p:CopyToMods=false` to skip that, or `-p:ScheduleIPath="D:\..."` if the game is somewhere else. `dotnet run --project tests` checks the co-op message format.
+This also copies the DLL into the game's `Mods` folder. Add `-p:CopyToMods=false` to skip that, or `-p:ScheduleIPath="D:\..."` if the game is somewhere else. `dotnet run --project tests` checks the co-op message format and the translations.
 
 ## License
 

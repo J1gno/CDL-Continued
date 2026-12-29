@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\src\DealCode.cs" />
+    <Compile Include="..\src\Strings.cs" />
   </ItemGroup>
 </Project>
