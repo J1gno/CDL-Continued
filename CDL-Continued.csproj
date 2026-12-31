@@ -3,7 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>CDL-Continued</AssemblyName>
     <RootNamespace>ChooseDealLocationsContinued</RootNamespace>
-    <Version>3.0.0</Version>
+    <Version>3.0.1</Version>
     <Authors>J1gno</Authors>
     <Description>Pick where to meet your customers in Schedule I. Based on Choose Deal Location On Accept by meiscool125 and JumbleBumble.</Description>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
@@ -27,6 +27,16 @@
     <Reference Include="$(ScheduleIPath)\MelonLoader\net6\Il2CppInterop.Common.dll" Private="false" />
     <Reference Include="$(ScheduleIPath)\Mods\S1API.Il2Cpp.MelonLoader.dll" Private="false" />
     <Reference Include="$(ScheduleIPath)\MelonLoader\Il2CppAssemblies\*.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Shown by ModManagerPlus. Only labels: nothing is needed when ModManagerPlus is missing. -->
+    <EmbeddedResource Include="assets\icon.png" LogicalName="CDL-Continued.icon.png" />
+    <AssemblyMetadata Include="MMP.Icon" Value="CDL-Continued.icon.png" />
+    <AssemblyMetadata Include="MMP.NexusId" Value="3594" />
+    <AssemblyMetadata Include="MMP.Description" Value="Pick where to meet your customers when you accept a deal." />
+    <AssemblyMetadata Include="MMP.DescriptionDe" Value="Wähle beim Annehmen eines Deals, wo du deine Kunden triffst." />
+    <AssemblyMetadata Include="MMP.Changelog" Value="## 3.0.1%0A- Icon, description, changelog and Nexus link in ModManagerPlus" />
   </ItemGroup>
 
   <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(CopyToMods)' == 'true' And Exists('$(ScheduleIPath)\Mods')">
