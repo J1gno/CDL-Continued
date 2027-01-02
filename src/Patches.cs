@@ -6,7 +6,6 @@ using Il2CppFishNet;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Economy;
 using Il2CppScheduleOne.Quests;
-using S1API.Input;
 using DeliveryLocation = S1API.Map.DeliveryLocation;
 
 namespace ChooseDealLocationsContinued
@@ -54,9 +53,8 @@ namespace ChooseDealLocationsContinued
                     return true;
                 Clear();
 
-                // shortcut: the list is mouse only, so controllers get the normal game; upgrade by adding the game's UISelectable to each row
                 if (!Mod.Enabled.Value || __instance.OfferedContractInfo == null || GameManager.IS_TUTORIAL
-                    || Controls.GetCurrentInputDeviceIsGamepad() || !Coop.CanChoose())
+                    || !Coop.CanChoose())
                     return true;
 
                 try

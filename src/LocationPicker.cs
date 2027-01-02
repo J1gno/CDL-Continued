@@ -28,6 +28,9 @@ namespace ChooseDealLocationsContinued
         private static GameObject? _root;
         private static RectTransform? _list;
         private static ScrollRect? _scroll;
+        private static UIScreen? _screen; // the game's controller navigation
+        private static UIContentPanel? _panel;
+        private static UISelectable? _customersPickButton;
         private static TextMeshProUGUI? _title;
         private static TextMeshProUGUI? _subtitle;
         private static TextMeshProUGUI? _customersPickLabel;
@@ -79,6 +82,11 @@ namespace ChooseDealLocationsContinued
                 foreach (var row in _rows)
                     ShowDeals(row, text);
                 _scroll!.verticalNormalizedPosition = 1f;
+
+                // Controllers start on the customer's pick. A panel opened for the first time reads _lastSelected, later the current one.
+                _panel!._lastSelected = _customersPickButton;
+                _panel.SelectSelectable(_customersPickButton, false);
+                Singleton<UIScreenManager>.Instance.AddScreen(_screen);
             }
             catch
             {
@@ -93,8 +101,10 @@ namespace ChooseDealLocationsContinued
         internal static void Close()
         {
             _customer = null;
-            if (_root != null)
-                _root.SetActive(false);
+            if (_root == null)
+                return;
+            Singleton<UIScreenManager>.Instance.RemoveScreen(_screen);
+            _root.SetActive(false);
         }
 
         /// <summary>Closes the list once the phone, the conversation or the offer it belongs to is gone.</summary>
@@ -121,6 +131,9 @@ namespace ChooseDealLocationsContinued
             var parent = PlayerSingleton<MessagesApp>.Instance.DealWindowSelector.transform.parent;
             var root = UIFactory.Panel("ChooseDealLocations", parent, new Color(0f, 0f, 0f, 0.6f), fullAnchor: true);
             _root = root;
+            _screen = root.AddComponent<UIScreen>();
+            _panel = root.AddComponent<UIContentPanel>();
+            _screen.AddPanel(_panel);
 
             _rounded = CreateRoundedSprite();
             _rowsBuiltFor = null;
@@ -139,6 +152,7 @@ namespace ChooseDealLocationsContinued
 
             var pick = AddButton("CustomersPick", card.transform, Accent, new Color(0.35f, 0.6f, 0.79f), () => Pick(null));
             Place(pick, 0.04f, 0.96f, 0.785f, 0.88f);
+            _customersPickButton = pick.GetComponent<UISelectable>();
             _customersPickLabel = AddText(pick.transform, "", 21f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center);
             Place(_customersPickLabel, 0.04f, 0.96f, 0.56f, 0.92f);
             _customersPick = AddText(pick.transform, "", 29f, Color.white, TextAlignmentOptions.Center);
@@ -148,6 +162,7 @@ namespace ChooseDealLocationsContinued
 
             _list = UIFactory.ScrollableVerticalList("Locations", card.transform, out _scroll);
             _list.sizeDelta = Vector2.zero; // Unity's default leaves the list 100 units wider than the card
+            _panel.scrollRect = _scroll; // follows the row a controller is on
             _scroll.scrollSensitivity = 40f;
             _scroll.movementType = ScrollRect.MovementType.Clamped;
             Place(_scroll, 0.023f, 0.95f, 0.02f, 0.775f);
@@ -259,11 +274,19 @@ namespace ChooseDealLocationsContinued
             button.targetGraphic = box.GetComponent<Image>();
             var colors = button.colors;
             colors.normalColor = color;
-            colors.selectedColor = color;
+            colors.selectedColor = hover; // where a controller is
             colors.highlightedColor = hover;
             colors.pressedColor = hover * 0.9f;
             button.colors = colors;
             button.onClick.AddListener((UnityEngine.Events.UnityAction)onClick);
+
+            var selectable = box.AddComponent<UISelectable>();
+            // The game fills this in its own prefabs and crashes on a direction press when it is missing.
+            selectable.navigationOverride = new NavigationOverride<UISelectable>
+            {
+                Up = new(), Down = new(), Left = new(), Right = new()
+            };
+            _panel!.AddSelectable(selectable);
             return box;
         }
 

@@ -53,7 +53,7 @@ Change them in [Mod Manager - Phone App](https://www.nexusmods.com/schedule1/mod
 
 - **Going back:** press X, Escape or right-click to return to the conversation.
 - **Co-op:** if the host doesn't have the mod, joining players get the normal game.
-- **Controller:** deals work as in the normal game, because the list needs a mouse.
+- **Controller:** move with the D-pad or left stick, press A to choose and B to go back.
 - **Tutorial:** unchanged.
 - **Mono:** the "alternate" version of the game is not supported.
 
